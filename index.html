@@ -17,7 +17,8 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15101f;--card:#221a33;--tx:#f4f4f6;--mut:#a3a3ad;--pri:#a982f2;--soft:#33264d;--bd:#3b2d58;--bad:#f08aae;--ok:#62d3a3;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#15101f;--card:#221a33;--tx:#f4f4f6;--mut:#a3a3ad;--pri:#a982f2;--soft:#33264d;--bd:#3b2d58;--bad:#f08aae;--ok:#62d3a3;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent;min-height:calc(100vh + 2px)}
+.row.tap{cursor:pointer}.row.tap:active{opacity:.85}
 header{position:fixed;top:0;left:0;right:0;z-index:10;background:linear-gradient(135deg,var(--hd1,#5b2fa8),var(--hd2,#8e5bd9));color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 18px 14px;display:flex;justify-content:space-between;align-items:flex-end}
 header small{opacity:.8;font-size:12px}
 .big{font-size:30px;font-weight:700;letter-spacing:-.5px}
@@ -110,7 +111,7 @@ function vGastos(){
  return impBtn()+vPend()+nav()+`<div class="sub">Gastos do mês: <b>${brl(tot)}</b></div>`+(it.length?it.map(t=>{
   const n=t.parc||1,k=cur-st(t)+1,e=t.tipo=='entrada';
   const par=t.fixo?`<span class="par">Fixo · ${t.fim?'até '+ML(mi(t.fim)):'sem data final'}</span>`:n>1?`<span class="par">Parcela ${k}/${n} · ${n-k?'faltam '+(n-k):'última parcela'}</span>`:'';
-  return `<div class="row"><div class="rl"><b>${esc(t.desc)}</b><small>${e?'Entrada':esc(t.cat)+' · '+esc(t.conta)}</small>${par}</div><div class="rr ${t.tipo}">${e?'+':'−'}${brl(charge(t,cur))}<button class="x" onclick="delTx(${t.id})">×</button>${n>1?`<small class="tt">Total ${brl(t.valor)}</small>`:''}</div></div>`}).join(''):'<p class="empty">Nada lançado neste mês. Toque em + para começar.</p>');
+  return `<div class="row tap" onclick="openSheet(${t.id})"><div class="rl"><b>${esc(t.desc)}</b><small>${e?'Entrada':esc(t.cat)+' · '+esc(t.conta)}</small>${par}</div><div class="rr ${t.tipo}">${e?'+':'−'}${brl(charge(t,cur))}<button class="x" onclick="event.stopPropagation();delTx(${t.id})">×</button>${n>1?`<small class="tt">Total ${brl(t.valor)}</small>`:''}</div></div>`}).join(''):'<p class="empty">Nada lançado neste mês. Toque em + para começar.</p>');
 }
 function vInv(){
  const l=[...S.inv].sort((a,b)=>b.mes.localeCompare(a.mes));
@@ -159,22 +160,29 @@ function addInv(){const m=$('#im').value,v=parseFloat($('#iv').value);if(!m||!(v
 function addItem(k){const v=$('#n_'+k).value.trim();if(!v)return;S[k].push(v);save();render()}
 function delItem(k,i){if(S[k].length>1){S[k].splice(i,1);save();render()}}
 function imp(){try{const d=JSON.parse($('#bk').value);if(!d.tx||!d.inv||!d.contas||!d.cats)throw 0;S=d;save();msg='Backup importado.'}catch(e){msg='Texto inválido. Cole o backup completo.'}render()}
-function openSheet(){
- const o=a=>a.map(x=>`<option>${esc(x)}</option>`).join('');T='gasto';
- $('#sheet').innerHTML=`<div class="sh"><div class="seg"><button id="bg" class="on" onclick="setT('gasto')">Gasto</button><button id="be" onclick="setT('entrada')">Entrada</button></div>
- <input id="fd" placeholder="Descrição"><input id="fv" type="number" inputmode="decimal" step="0.01" placeholder="Valor (R$)">
- <div id="gx" style="display:flex;flex-direction:column;gap:10px"><select id="fc">${o(S.cats)}</select><select id="fo">${o(S.contas)}</select></div><select id="fm" onchange="setM()"><option value="u">Pontual (uma vez)</option><option value="p">Parcelado</option><option value="f">Fixo, todo mês</option></select><div id="px" style="display:none;flex-direction:column;gap:4px"><input id="fp" type="number" inputmode="numeric" min="2" value="2"><small>Número de parcelas</small></div><div id="fx" style="display:none;flex-direction:column;gap:4px"><label class="ck"><input type="checkbox" id="fi" checked onchange="setM()"> Sem data para acabar</label><div id="fe" style="display:none;flex-direction:column;gap:4px"><input id="ff" type="month" value="${mstr(NM)}"><small>Vale até este mês (inclusive)</small></div></div>
- <input id="fdt" type="date" value="${today}"><small id="dl">Data do lançamento</small><div class="btns"><button class="ghost" onclick="closeSheet()">Cancelar</button><button onclick="addTx()">Salvar</button></div></div>`;
+let editId=null;
+function openSheet(id){
+ const t=id?S.tx.find(x=>x.id==id):null;editId=t?t.id:null;
+ const o=(a,s)=>a.map(x=>`<option${x===s?' selected':''}>${esc(x)}</option>`).join('');
+ T=t?t.tipo:'gasto';
+ const M=t?(t.fixo?'f':(t.parc>1?'p':'u')):'u',fim=t&&t.fim?t.fim:'';
+ $('#sheet').innerHTML=`<div class="sh"><div class="seg"><button id="bg" class="${T=='gasto'?'on':''}" onclick="setT('gasto')">Gasto</button><button id="be" class="${T=='entrada'?'on':''}" onclick="setT('entrada')">Entrada</button></div>
+ <input id="fd" placeholder="Descrição" value="${t?esc(t.desc):''}"><input id="fv" type="number" inputmode="decimal" step="0.01" placeholder="Valor (R$)" value="${t?t.valor:''}">
+ <div id="gx" style="display:flex;flex-direction:column;gap:10px"><select id="fc">${o(S.cats,t&&t.cat)}</select><select id="fo">${o(S.contas,t&&t.conta)}</select></div><select id="fm" onchange="setM()"><option value="u"${M=='u'?' selected':''}>Pontual (uma vez)</option><option value="p"${M=='p'?' selected':''}>Parcelado</option><option value="f"${M=='f'?' selected':''}>Fixo, todo mês</option></select><div id="px" style="display:none;flex-direction:column;gap:4px"><input id="fp" type="number" inputmode="numeric" min="2" value="${t&&t.parc>1?t.parc:2}"><small>Número de parcelas</small></div><div id="fx" style="display:none;flex-direction:column;gap:4px"><label class="ck"><input type="checkbox" id="fi"${fim?'':' checked'} onchange="setM()"> Sem data para acabar</label><div id="fe" style="display:none;flex-direction:column;gap:4px"><input id="ff" type="month" value="${fim||mstr(NM)}"><small>Vale até este mês (inclusive)</small></div></div>
+ <input id="fdt" type="date" value="${t?t.data:today}"><small id="dl">Data do lançamento</small><div class="btns"><button class="ghost" onclick="closeSheet()">Cancelar</button><button onclick="addTx()">Salvar</button></div></div>`;
+ setT(T);setM();
  $('#sheet').classList.add('open');
 }
 function setM(){const m=$('#fm').value;$('#px').style.display=m=='p'?'flex':'none';$('#fx').style.display=m=='f'?'flex':'none';$('#fe').style.display=$('#fi').checked?'none':'flex';$('#fv').placeholder=m=='p'?'Valor total da compra (R$)':m=='f'?'Valor mensal (R$)':'Valor (R$)';$('#dl').textContent=m=='f'?'Começa em':'Data do lançamento'}
-function closeSheet(){$('#sheet').classList.remove('open')}
+function closeSheet(){$('#sheet').classList.remove('open');editId=null}
 function setT(t){T=t;$('#bg').classList.toggle('on',t=='gasto');$('#be').classList.toggle('on',t=='entrada');$('#gx').style.display=t=='gasto'?'flex':'none'}
 function addTx(){
  const d=$('#fd').value.trim(),v=parseFloat($('#fv').value),dt=$('#fdt').value,M=$('#fm').value;
  if(!d||!(v>0)||!dt)return;
- S.tx.push({id:Date.now(),tipo:T,desc:d,valor:v,cat:$('#fc').value,conta:$('#fo').value,data:dt,parc:M=='p'?Math.max(2,parseInt($('#fp').value)||2):1,fixo:M=='f',fim:M=='f'&&!$('#fi').checked?$('#ff').value:''});
- cur=mi(dt.slice(0,7));save();closeSheet();tab='gastos';render();
+ const obj={id:editId||Date.now(),tipo:T,desc:d,valor:v,cat:$('#fc').value,conta:$('#fo').value,data:dt,parc:M=='p'?Math.max(2,parseInt($('#fp').value)||2):1,fixo:M=='f',fim:M=='f'&&!$('#fi').checked?$('#ff').value:''};
+ const k=editId?S.tx.findIndex(x=>x.id==editId):-1;
+ if(k>=0)S.tx[k]=obj;else{S.tx.push(obj);cur=mi(dt.slice(0,7))}
+ save();closeSheet();tab='gastos';render();
 }
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(e){}
 // iPhone (app na tela inicial): depois que o teclado fecha, a altura da tela às vezes não volta
