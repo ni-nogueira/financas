@@ -23,13 +23,13 @@ header small{opacity:.8;font-size:12px}
 .big{font-size:30px;font-weight:700;letter-spacing:-.5px}
 .r{text-align:right}.r div{font-weight:600}
 main{padding:calc(env(safe-area-inset-top,0px) + 100px) 14px calc(env(safe-area-inset-bottom,0px) + 120px);max-width:560px;margin:auto}
-nav{position:fixed;left:14px;right:14px;max-width:520px;margin:0 auto;bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - 12px));transform:translateY(var(--gap,0px));z-index:10;background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 8px 24px rgba(0,0,0,.3);border-radius:999px;display:flex;padding:6px}
+nav{position:fixed;left:14px;right:14px;max-width:520px;margin:0 auto;bottom:var(--nb,max(10px,calc(env(safe-area-inset-bottom,0px) - 12px)));z-index:10;background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 8px 24px rgba(0,0,0,.3);border-radius:999px;display:flex;padding:6px}
 nav button{flex:1;background:none;border:0;color:var(--mut);font-size:20px;padding:8px 4px;border-radius:999px;display:flex;flex-direction:column;align-items:center}
 nav button span{font-size:11px;margin-top:2px}
 .i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .imp .i{width:20px;height:20px}
 nav button.on{color:#fff;background:var(--hd2,var(--pri))}
-#fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);transform:translateY(var(--gap,0px));z-index:11;width:56px;height:56px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:30px;box-shadow:0 4px 14px color-mix(in srgb,var(--pri) 45%,transparent);align-items:center;justify-content:center}
+#fab{position:fixed;right:18px;bottom:var(--fb,calc(env(safe-area-inset-bottom,0px) + 82px));z-index:11;width:56px;height:56px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:30px;box-shadow:0 4px 14px color-mix(in srgb,var(--pri) 45%,transparent);align-items:center;justify-content:center}
 #fab .i{width:28px;height:28px}
 .mnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .mnav button{width:40px;height:40px;border-radius:12px;border:0;background:var(--card);color:var(--tx);font-size:22px}
@@ -57,7 +57,7 @@ button.p,.btns button,.f button{background:var(--pri);color:#fff;border:0;border
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .chip{background:var(--soft);color:var(--tx);border-radius:20px;padding:5px 6px 5px 12px;font-size:14px;display:flex;align-items:center;gap:2px}
 .chip button{border:0;background:none;color:var(--mut);font-size:18px;line-height:1;padding:0 6px}
-#sheet{position:fixed;inset:0;bottom:calc(-1 * var(--gap,0px));background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:30}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:30}
 #sheet.open{display:flex}
 .sh{background:var(--card);width:100%;border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;flex-direction:column;gap:10px;max-height:92vh;overflow:auto}
 .sh small{color:var(--mut);margin-top:-6px}
@@ -183,11 +183,13 @@ let maxVH=innerHeight,healT=0;
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 addEventListener('resize',()=>{if(innerHeight>maxVH)maxVH=innerHeight});
 function gapNow(){if(!standalone||innerWidth>innerHeight)return 0;return Math.max(0,Math.max(screen.height,maxVH)-innerHeight)}
-function setGap(){const g=gapNow();document.documentElement.style.setProperty('--gap',(g>8?g:0)+'px')}
+function setGap(){const g=gapNow(),s=document.documentElement.style;
+ if(g>8){s.setProperty('--nb','12px');s.setProperty('--fb','88px')}else{s.removeProperty('--nb');s.removeProperty('--fb')}}
 function healViewport(){
  const a=document.activeElement;
  if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;
- if(gapNow()>4){const y=scrollY,b=document.body;b.style.display='none';void b.offsetHeight;b.style.display='';scrollTo(0,y)}
+ if(gapNow()>4){const y=scrollY,b=document.body,m=document.querySelector('meta[name=viewport]'),c=m.content;
+  m.content=c+', maximum-scale=1';b.style.display='none';void b.offsetHeight;b.style.display='';scrollTo(0,y);setTimeout(()=>{m.content=c},60)}
  setTimeout(setGap,80);
 }
 const healSoon=ms=>{clearTimeout(healT);healT=setTimeout(healViewport,ms)};
