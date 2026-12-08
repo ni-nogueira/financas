@@ -177,6 +177,22 @@ function addTx(){
  cur=mi(dt.slice(0,7));save();closeSheet();tab='gastos';render();
 }
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(e){}
+// iPhone (app na tela inicial): depois que o teclado fecha, a altura da tela às vezes não volta
+// ao normal e a barra de baixo fica "flutuando". Aqui forçamos o iOS a recalcular a altura.
+let maxVH=innerHeight,healT=0;
+addEventListener('resize',()=>{if(innerHeight>maxVH)maxVH=innerHeight});
+function healViewport(){
+ const a=document.activeElement;
+ if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;
+ if(maxVH-innerHeight<=4)return;
+ const y=scrollY,b=document.body;
+ b.style.display='none';void b.offsetHeight;b.style.display='';
+ scrollTo(0,y);
+}
+const healSoon=ms=>{clearTimeout(healT);healT=setTimeout(healViewport,ms)};
+addEventListener('focusout',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))healSoon(160)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)healSoon(200)});
+addEventListener('pageshow',()=>healSoon(200));
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 applyTheme();render();
 </script>
