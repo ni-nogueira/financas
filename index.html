@@ -109,11 +109,11 @@ const nav=()=>`<div class="mnav"><button onclick="mv(-1)">‹</button><b>${ML(cu
 function mv(d){cur+=d;render()}
 function go(t){tab=t;msg='';render();scrollTo(0,0)}
 function vGastos(){
- const it=items(cur),tot=sum(it.filter(t=>t.tipo=='gasto').map(t=>charge(t,cur)));
- return lembretes()+impBtn()+bkBanner()+vPend()+nav()+`<div class="sub">Gastos do mês: <b>${brl(tot)}</b></div>`+(it.length?it.map(t=>{
+ const all=items(cur),it=all.filter(fOk),tot=sum(it.filter(t=>t.tipo=='gasto').map(t=>charge(t,cur))),fa=fCount();
+ return lembretes()+impBtn()+bkBanner()+vPend()+nav()+vFiltro()+`<div class="sub">${fa?'Gastos filtrados':'Gastos do mês'}: <b>${brl(tot)}</b>${fa?` · ${it.length} de ${all.length}`:''}</div>`+(it.length?it.map(t=>{
   const n=t.parc||1,k=cur-st(t)+1,e=t.tipo=='entrada';
   const par=t.fixo?`<span class="par">Fixo · ${t.fim?'até '+ML(mi(t.fim)):'sem data final'}</span>`:n>1?`<span class="par">Parcela ${k}/${n} · ${n-k?'faltam '+(n-k):'última parcela'}</span>`:'';
-  return `<div class="row tap" onclick="openSheet(${t.id})"><div class="rl"><b>${esc(t.desc)}</b><small>${e?'Entrada':esc(t.cat)+' · '+esc(t.conta)}</small>${par}</div><div class="rr ${t.tipo}">${e?'+':'−'}${brl(charge(t,cur))}<button class="x" onclick="event.stopPropagation();delTx(${t.id})">×</button>${n>1?`<small class="tt">Total ${brl(t.valor)}</small>`:''}</div></div>`}).join(''):'<p class="empty">Nada lançado neste mês. Toque em + para começar.</p>');
+  return `<div class="row tap" onclick="openSheet(${t.id})"><div class="rl"><b>${esc(t.desc)}</b><small>${e?'Entrada':esc(t.cat)+' · '+esc(t.conta)}</small>${par}</div><div class="rr ${t.tipo}">${e?'+':'−'}${brl(charge(t,cur))}<button class="x" onclick="event.stopPropagation();delTx(${t.id})">×</button>${n>1?`<small class="tt">Total ${brl(t.valor)}</small>`:''}</div></div>`}).join(''):`<p class="empty">${fa?'Nenhum lançamento com esses filtros.':'Nada lançado neste mês. Toque em + para começar.'}</p>`);
 }
 function vInv(){
  const l=[...S.inv].sort((a,b)=>b.mes.localeCompare(a.mes));
@@ -129,7 +129,7 @@ function vResumo(){
 }
 function vAj(){
  const chips=(k)=>`<div class="chips"${exp[k]?'':' hidden'}>${S[k].map((x,i)=>`<span class="chip">${esc(x)}<button onclick="delItem('${k}',${i})">×</button></span>`).join('')}</div><div class="f"><input id="n_${k}" placeholder="Adicionar novo"><button onclick="addItem('${k}')">+</button></div>`;
- return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 08/12 · 18</p>`;
+ return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 08/12 · 19</p>`;
 }
 function render(){
  paintHd();
@@ -327,6 +327,19 @@ function showUndo(label){hideUndo();const e=document.createElement('div');e.id='
  e.innerHTML=`<span>${esc(label)}</span><button style="border:0;background:rgba(255,255,255,.22);color:#fff;font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;margin:0;width:auto" onclick="doUndo()">Desfazer</button>`;document.body.appendChild(e);undoT=setTimeout(()=>{hideUndo();undoS=null},10000)}
 function hideUndo(){clearTimeout(undoT);const e=document.getElementById('undo');if(e)e.remove()}
 function doUndo(){if(!undoS)return;S[undoS.key]=JSON.parse(undoS.d);undoS=null;hideUndo();save();render()}
+
+let F={tipo:'',cat:'',conta:''},fOpen=false;
+const fCount=()=>(F.tipo?1:0)+(F.cat?1:0)+(F.conta?1:0);
+function fOk(t){const e=t.tipo=='entrada';
+ if(F.tipo=='entrada'&&!e)return false;
+ if(F.tipo&&F.tipo!='entrada'){if(e)return false;if(F.tipo=='fixo'&&!t.fixo)return false;if(F.tipo=='parcelado'&&!((t.parc||1)>1))return false;if(F.tipo=='pontual'&&(t.fixo||(t.parc||1)>1))return false}
+ if((F.cat||F.conta)&&e)return false;
+ if(F.cat&&t.cat!==F.cat)return false;if(F.conta&&t.conta!==F.conta)return false;return true}
+function setF(k,v){F[k]=v;render()}
+function vFiltro(){const n=fCount(),o=(l,s,all)=>`<option value=""${s?'':' selected'}>${all}</option>`+l.map(x=>`<option value="${esc(x[0])}"${s===x[0]?' selected':''}>${esc(x[1])}</option>`).join('');
+ const head=`<button class="imp" onclick="fOpen=!fOpen;render()" style="margin-bottom:10px"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filtros${n?' ('+n+')':''}</button>`;
+ if(!fOpen)return head;
+ return head+`<div class="card" style="margin-bottom:12px;display:flex;flex-direction:column;gap:10px"><select onchange="setF('tipo',this.value)">${o([['pontual','À vista (pontual)'],['parcelado','Parceladas'],['fixo','Fixos, todo mês'],['entrada','Entradas']],F.tipo,'Todos os tipos')}</select><select onchange="setF('cat',this.value)">${o(S.cats.map(c=>[c,c]),F.cat,'Todas as categorias')}</select><select onchange="setF('conta',this.value)">${o(S.contas.map(c=>[c,c]),F.conta,'Todas as formas de pagamento')}</select>${n?`<button class="ghost" onclick="F={tipo:'',cat:'',conta:''};render()">Limpar filtros</button>`:''}</div>`}
 let busy=false;
 const getAuto=()=>{try{return JSON.parse(localStorage.getItem('fin_auto'))||{}}catch(e){return{}}};
 function saveAuto(){const u=$('#au').value.trim(),k=$('#ak').value.trim();try{localStorage.setItem('fin_auto',JSON.stringify({url:u,key:k}))}catch(e){}msg=u?'Automação salva.':'Automação desligada.';autoOpen=false;render();if(u)syncAuto(true)}
