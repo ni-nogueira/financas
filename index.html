@@ -55,7 +55,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--tx);background:var
 ::placeholder{color:var(--mut);opacity:1}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:0}
 button.p,.btns button,.f button{background:var(--pri);color:#fff;border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:600}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chips[hidden]{display:none}
 .chip{background:var(--soft);color:var(--tx);border-radius:20px;padding:5px 6px 5px 12px;font-size:14px;display:flex;align-items:center;gap:2px}
 .chip button{border:0;background:none;color:var(--mut);font-size:18px;line-height:1;padding:0 6px}
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:30}
@@ -126,8 +126,8 @@ function vResumo(){
  return nav()+`<div class="cards"><div class="card"><small>Entradas</small><b class="entrada">${brl(ent)}</b></div><div class="card"><small>Gastos</small><b class="gasto">${brl(gas)}</b></div><div class="card"><small>Guardado</small><b>${brl(gua)}</b></div><div class="card"><small>Sobrou</small><b>${brl(ent-gas-gua)}</b></div></div><h2>Por categoria</h2>${bars('cat')}<h2>Por banco / forma</h2>${bars('conta')}`;
 }
 function vAj(){
- const chips=(k)=>`<div class="chips">${S[k].map((x,i)=>`<span class="chip">${esc(x)}<button onclick="delItem('${k}',${i})">×</button></span>`).join('')}</div><div class="f"><input id="n_${k}" placeholder="Adicionar novo"><button onclick="addItem('${k}')">+</button></div>`;
- return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}<h2>Bancos e formas de pagamento</h2>${chips('contas')}<h2>Categorias</h2>${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 08/12 · 7</p>`;
+ const chips=(k)=>`<div class="chips"${exp[k]?'':' hidden'}>${S[k].map((x,i)=>`<span class="chip">${esc(x)}<button onclick="delItem('${k}',${i})">×</button></span>`).join('')}</div><div class="f"><input id="n_${k}" placeholder="Adicionar novo"><button onclick="addItem('${k}')">+</button></div>`;
+ return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 08/12 · 8</p>`;
 }
 function render(){
  paintHd();
@@ -161,7 +161,9 @@ function delTx(id){S.tx=S.tx.filter(t=>t.id!=id);save();render()}
 function delInv(id){S.inv=S.inv.filter(t=>t.id!=id);save();render()}
 function togH(id){const i=S.inv.find(x=>x.id==id);if(i){i.hist=!i.hist;save();render()}}
 function addInv(){const m=$('#im').value,v=parseFloat($('#iv').value);if(!m||!(v>0))return;S.inv.push({id:Date.now(),mes:m,valor:v,hist:$('#ih').checked});save();render()}
-function addItem(k){const v=$('#n_'+k).value.trim();if(!v)return;S[k].push(v);save();render()}
+let exp={};
+const secH=(k,t)=>`<h2 onclick="exp['${k}']=!exp['${k}'];render()" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">${t} <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--mut)">${S[k].length}<svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px;transition:transform .2s;transform:rotate(${exp[k]?90:0}deg)"><path d="m9 6 6 6-6 6"/></svg></span></h2>`;
+function addItem(k){const v=$('#n_'+k).value.trim();if(!v)return;S[k].push(v);exp[k]=true;save();render()}
 function delItem(k,i){if(S[k].length>1){S[k].splice(i,1);save();render()}}
 const bkTxt=()=>S.lastBk?(S.lastBk==today?'hoje':S.lastBk.split('-').reverse().join('/')):'nunca';
 const bkBanner=()=>((S.tx.length+S.inv.length)>0&&(!S.lastBk||(new Date(today)-new Date(S.lastBk))/864e5>30))?`<div class="imp" onclick="go('ajustes')">Faça um backup dos seus dados</div>`:'';
