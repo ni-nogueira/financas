@@ -55,7 +55,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--tx);background:var
 ::placeholder{color:var(--mut);opacity:1}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:0}
 button.p,.btns button,.f button{background:var(--pri);color:#fff;border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:600}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chips[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chips[hidden]{display:none}.ckb{flex:none;width:28px;height:28px;border-radius:50%;border:0;background:var(--soft);color:#fff;padding:0;display:flex;align-items:center;justify-content:center;margin:0}.ckb.on{background:var(--pri)}.ckb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.ag.done .rl b,.ag.done .rr{text-decoration:line-through;opacity:.55}.late{color:#e5484d;font-weight:600}.lnk{background:none;border:0;color:var(--mut);font:inherit;font-size:13px;padding:6px 0;margin:0 0 6px;width:auto}
 .chip{background:var(--soft);color:var(--tx);border-radius:20px;padding:5px 6px 5px 12px;font-size:14px;display:flex;align-items:center;gap:2px}
 .chip button{border:0;background:none;color:var(--mut);font-size:18px;line-height:1;padding:0 6px}
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:30}
@@ -108,7 +108,7 @@ function mv(d){cur+=d;render()}
 function go(t){tab=t;msg='';render();scrollTo(0,0)}
 function vGastos(){
  const it=items(cur),tot=sum(it.filter(t=>t.tipo=='gasto').map(t=>charge(t,cur)));
- return impBtn()+bkBanner()+vPend()+nav()+`<div class="sub">Gastos do mês: <b>${brl(tot)}</b></div>`+(it.length?it.map(t=>{
+ return impBtn()+bkBanner()+vPend()+vAg()+nav()+`<div class="sub">Gastos do mês: <b>${brl(tot)}</b></div>`+(it.length?it.map(t=>{
   const n=t.parc||1,k=cur-st(t)+1,e=t.tipo=='entrada';
   const par=t.fixo?`<span class="par">Fixo · ${t.fim?'até '+ML(mi(t.fim)):'sem data final'}</span>`:n>1?`<span class="par">Parcela ${k}/${n} · ${n-k?'faltam '+(n-k):'última parcela'}</span>`:'';
   return `<div class="row tap" onclick="openSheet(${t.id})"><div class="rl"><b>${esc(t.desc)}</b><small>${e?'Entrada':esc(t.cat)+' · '+esc(t.conta)}</small>${par}</div><div class="rr ${t.tipo}">${e?'+':'−'}${brl(charge(t,cur))}<button class="x" onclick="event.stopPropagation();delTx(${t.id})">×</button>${n>1?`<small class="tt">Total ${brl(t.valor)}</small>`:''}</div></div>`}).join(''):'<p class="empty">Nada lançado neste mês. Toque em + para começar.</p>');
@@ -127,7 +127,7 @@ function vResumo(){
 }
 function vAj(){
  const chips=(k)=>`<div class="chips"${exp[k]?'':' hidden'}>${S[k].map((x,i)=>`<span class="chip">${esc(x)}<button onclick="delItem('${k}',${i})">×</button></span>`).join('')}</div><div class="f"><input id="n_${k}" placeholder="Adicionar novo"><button onclick="addItem('${k}')">+</button></div>`;
- return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 08/12 · 8</p>`;
+ return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 08/12 · 9</p>`;
 }
 function render(){
  paintHd();
@@ -193,7 +193,7 @@ function openSheet(id){
  const o=(a,s)=>a.map(x=>`<option${x===s?' selected':''}>${esc(x)}</option>`).join('');
  T=t?t.tipo:'gasto';
  const M=t?(t.fixo?'f':(t.parc>1?'p':'u')):'u',fim=t&&t.fim?t.fim:'';
- $('#sheet').innerHTML=`<div class="sh">${t?'':docBtn()}<div class="seg"><button id="bg" class="${T=='gasto'?'on':''}" onclick="setT('gasto')">Gasto</button><button id="be" class="${T=='entrada'?'on':''}" onclick="setT('entrada')">Entrada</button></div>
+ $('#sheet').innerHTML=`<div class="sh">${t?'':modeSeg('l')+docBtn()}<div class="seg"><button id="bg" class="${T=='gasto'?'on':''}" onclick="setT('gasto')">Gasto</button><button id="be" class="${T=='entrada'?'on':''}" onclick="setT('entrada')">Entrada</button></div>
  <input id="fd" placeholder="Descrição" value="${t?esc(t.desc):''}"><input id="fv" type="number" inputmode="decimal" step="0.01" placeholder="Valor (R$)" value="${t?t.valor:''}">
  <div id="gx" style="display:flex;flex-direction:column;gap:10px"><select id="fc">${o(S.cats,t&&t.cat)}</select><select id="fo">${o(S.contas,t&&t.conta)}</select></div><select id="fm" onchange="setM()"><option value="u"${M=='u'?' selected':''}>Pontual (uma vez)</option><option value="p"${M=='p'?' selected':''}>Parcelado</option><option value="f"${M=='f'?' selected':''}>Fixo, todo mês</option></select><div id="px" style="display:none;flex-direction:column;gap:4px"><input id="fp" type="number" inputmode="numeric" min="2" value="${t&&t.parc>1?t.parc:2}"><small>Número de parcelas</small></div><div id="fx" style="display:none;flex-direction:column;gap:4px"><label class="ck"><input type="checkbox" id="fi"${fim?'':' checked'} onchange="setM()"> Sem data para acabar</label><div id="fe" style="display:none;flex-direction:column;gap:4px"><input id="ff" type="month" value="${fim||mstr(NM)}"><small>Vale até este mês (inclusive)</small></div></div>
  <input id="fdt" type="date" value="${t?t.data:today}"><small id="dl">Data do lançamento</small><div class="btns"><button class="ghost" onclick="closeSheet()">Cancelar</button><button onclick="addTx()">Salvar</button></div></div>`;
@@ -270,6 +270,37 @@ let autoOpen=false;
 function autoBox(){const a=getAuto(),on=!!a.url;
  if(!autoOpen)return `<div class="row tap" onclick="autoOpen=true;render()" style="margin-top:22px;opacity:.85"><div class="rl"><b style="font-size:14px;font-weight:600">Automação de notificações</b><small>${on?'Ligada':'Desligada'} · toque para editar</small></div><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px;opacity:.6"><path d="m9 6 6 6-6 6"/></svg></div>`;
  return `<div class="card" style="margin-top:22px"><b>Automação de notificações</b><small>Link do script e chave secreta.</small><input id="au" placeholder="Link do script (termina em /exec)" value="${esc(a.url||'')}" style="margin-top:10px"><input id="ak" type="password" placeholder="Chave secreta" value="${esc(a.key||'')}" style="margin-top:8px"><div class="btns" style="margin-top:12px"><button class="ghost" onclick="autoOpen=false;render()">Fechar</button><button onclick="saveAuto()">Salvar</button></div>${on?'<div class="btns" style="margin-top:8px"><button class="ghost" onclick="syncAuto(true)">Buscar agora</button></div>':''}</div>`}
+
+/* ===== Agenda (a pagar / a receber) ===== */
+let agDone=false,agId=null,agT='gasto';
+const modeSeg=m=>`<div class="seg" style="margin-bottom:10px"><button class="${m=='l'?'on':''}" onclick="openSheet()">Lançar</button><button class="${m=='a'?'on':''}" onclick="openAgenda()">Agendar</button></div>`;
+const CHK='<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
+function vAg(){S.ag=S.ag||[];const pen=S.ag.filter(a=>!a.ok).sort((a,b)=>a.data.localeCompare(b.data)),dn=S.ag.filter(a=>a.ok).sort((a,b)=>b.data.localeCompare(a.data));if(!S.ag.length)return'';
+ const pg=pen.filter(a=>a.tipo=='gasto').reduce((x,a)=>x+a.valor,0),rc=pen.filter(a=>a.tipo=='entrada').reduce((x,a)=>x+a.valor,0);
+ const row=a=>{const e=a.tipo=='entrada',late=!a.ok&&a.data<today,d=a.data.split('-').reverse().slice(0,2).join('/');
+  return `<div class="row tap ag${a.ok?' done':''}" onclick="openAgenda(${a.id})" style="align-items:center"><button class="ckb${a.ok?' on':''}" onclick="event.stopPropagation();agCheck(${a.id})" aria-label="Marcar como concluído">${a.ok?CHK:''}</button><div class="rl" style="flex:1"><b>${esc(a.desc)}</b><small>${e?'A receber':'A pagar'} · ${esc(a.cat)} · ${esc(a.conta)}</small><small class="${late?'late':''}">${late?'Atrasado · ':''}${e?'Até':'Vence'} ${d}</small></div><div class="rr ${a.tipo}">${e?'+':'−'}${brl(a.valor)}</div></div>`};
+ return `<h2>Agenda${pen.length?' ('+pen.length+')':''}</h2>`+(pen.length?`<div class="sub">A pagar: <b>${brl(pg)}</b> · A receber: <b>${brl(rc)}</b></div>`+pen.map(row).join(''):'<p class="empty">Nada pendente.</p>')+(dn.length?`<button class="lnk" onclick="agDone=!agDone;render()">${agDone?'Ocultar':'Mostrar'} concluídos (${dn.length})</button>`+(agDone?dn.map(row).join(''):''):'')}
+function agCheck(id){const a=(S.ag||[]).find(x=>x.id==id);if(!a)return;
+ if(!a.ok){const t={id:Date.now(),tipo:a.tipo,desc:a.desc,valor:a.valor,cat:a.cat,conta:a.conta,data:today,parc:1,fixo:false,fim:''};S.tx.push(t);a.ok=true;a.txId=t.id}
+ else{S.tx=S.tx.filter(t=>t.id!=a.txId);a.ok=false;a.txId=null}
+ save();render()}
+function agT_(t){agT=t;$('#ag_p').classList.toggle('on',t=='gasto');$('#ag_r').classList.toggle('on',t=='entrada');$('#agdt-l').textContent=t=='entrada'?'Data prevista para receber':'Data de vencimento'}
+function openAgenda(id){const a=id?(S.ag||[]).find(x=>x.id==id):null;agId=a?a.id:null;agT=a?a.tipo:'gasto';
+ const o=(l,s)=>l.map(x=>`<option${x===s?' selected':''}>${esc(x)}</option>`).join('');
+ $('#sheet').innerHTML=`<div class="sh">${a?'':modeSeg('a')}<div class="seg"><button id="ag_p" onclick="agT_('gasto')">A pagar</button><button id="ag_r" onclick="agT_('entrada')">A receber</button></div>
+ <input id="ag_d" placeholder="Descrição" value="${a?esc(a.desc):''}"><input id="ag_v" type="number" inputmode="decimal" step="0.01" placeholder="Valor (R$)" value="${a?a.valor:''}">
+ <select id="ag_c">${o(S.cats,a&&a.cat)}</select><select id="ag_o">${o(S.contas,a&&a.conta)}</select>
+ <input id="ag_dt" type="date" value="${a?a.data:today}"><small id="agdt-l"></small>
+ <p class="sub" style="margin:0">O valor só entra no saldo quando você marcar o item como concluído.</p>
+ <div class="btns">${a?'<button class="ghost" onclick="agDel()">Excluir</button>':'<button class="ghost" onclick="closeSheet()">Cancelar</button>'}<button onclick="agSave()">Salvar</button></div></div>`;
+ agT_(agT);$('#sheet').classList.add('open')}
+function agSave(){const d=$('#ag_d').value.trim(),v=parseFloat($('#ag_v').value),dt=$('#ag_dt').value;if(!d||!(v>0)||!dt)return;S.ag=S.ag||[];
+ const base={tipo:agT,desc:d,valor:v,data:dt,cat:$('#ag_c').value,conta:$('#ag_o').value};
+ const a=agId?S.ag.find(x=>x.id==agId):null;
+ if(a){Object.assign(a,base);if(a.ok){const t=S.tx.find(x=>x.id==a.txId);if(t)Object.assign(t,{tipo:base.tipo,desc:d,valor:v,cat:base.cat,conta:base.conta})}}
+ else S.ag.push({id:Date.now(),ok:false,txId:null,...base});
+ save();closeSheet();tab='gastos';render()}
+function agDel(){if(!confirm('Excluir este item da agenda?'))return;S.ag=(S.ag||[]).filter(x=>x.id!=agId);save();closeSheet();render()}
 let busy=false;
 const getAuto=()=>{try{return JSON.parse(localStorage.getItem('fin_auto'))||{}}catch(e){return{}}};
 function saveAuto(){const u=$('#au').value.trim(),k=$('#ak').value.trim();try{localStorage.setItem('fin_auto',JSON.stringify({url:u,key:k}))}catch(e){}msg=u?'Automação salva.':'Automação desligada.';autoOpen=false;render();if(u)syncAuto(true)}
