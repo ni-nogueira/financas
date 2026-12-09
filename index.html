@@ -32,6 +32,9 @@ nav button span{font-size:10.5px;margin-top:2px;white-space:nowrap}
 nav button.on{color:#fff;background:var(--hd2,var(--pri))}
 #fab{position:fixed;right:18px;bottom:var(--fb,calc(env(safe-area-inset-bottom,0px) + 82px));z-index:11;width:56px;height:56px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:30px;box-shadow:0 4px 14px color-mix(in srgb,var(--pri) 45%,transparent);align-items:center;justify-content:center}
 #fab .i{width:28px;height:28px}
+#agb{position:fixed;right:18px;bottom:calc(var(--fb,calc(env(safe-area-inset-bottom,0px) + 82px)) + 68px);z-index:11;width:56px;height:56px;border-radius:50%;border:0;background:var(--card);color:var(--pri);box-shadow:0 4px 14px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;padding:0;margin:0}
+#agb.on{background:var(--pri);color:#fff}#agb.low{bottom:var(--fb,calc(env(safe-area-inset-bottom,0px) + 82px))}
+#agb .i{width:26px;height:26px}#agb b[hidden]{display:none}#agb b{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
 .mnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .mnav button{width:40px;height:40px;border-radius:12px;border:0;background:var(--card);color:var(--tx);font-size:22px}
 .sub{color:var(--mut);margin-bottom:10px}.sub b{color:var(--tx)}
@@ -77,10 +80,10 @@ textarea{height:90px;font-size:12px}
 <body>
 <header><div><div class="lb"><small>Saldo atual</small><button class="eye" id="es" onclick="hid('s')" aria-label="Mostrar ou ocultar saldo"></button></div><div class="big" id="sal">R$ 0,00</div></div><div class="r"><div class="lb"><small>Investido</small><button class="eye" id="ei" onclick="hid('i')" aria-label="Mostrar ou ocultar investido"></button></div><div id="gua">R$ 0,00</div></div></header>
 <main id="main"></main>
+<button id="agb" onclick="agToggle()" aria-label="Agenda"><svg class="i" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg><b id="agn" hidden></b></button>
 <button id="fab" onclick="tab=='agenda'?openAgenda():openSheet()" aria-label="Novo lançamento"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav>
 <button data-t="gastos" onclick="go('gastos')"><svg class="i" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg><span>Lançamentos</span></button>
-<button data-t="agenda" onclick="go('agenda')"><svg class="i" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg><span>Agenda</span></button>
 <button data-t="inv" onclick="go('inv')"><svg class="i" viewBox="0 0 24 24"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg><span>Investir</span></button>
 <button data-t="resumo" onclick="go('resumo')"><svg class="i" viewBox="0 0 24 24"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg><span>Resumo</span></button>
 <button data-t="ajustes" onclick="go('ajustes')"><svg class="i" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span>Ajustes</span></button>
@@ -140,13 +143,13 @@ function vResumoM(){
 }
 function vAj(){
  const chips=(k)=>`<div class="chips"${exp[k]?'':' hidden'}>${S[k].map((x,i)=>`<span class="chip">${esc(x)}<button onclick="delItem('${k}',${i})">×</button></span>`).join('')}</div><div class="f"><input id="n_${k}" placeholder="Adicionar novo"><button onclick="addItem('${k}')">+</button></div>`;
- return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 08/12 · 21</p>`;
+ return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 09/12 · 22</p>`;
 }
 function render(){
  paintHd();
  $('#main').innerHTML={gastos:vGastos,agenda:vAgenda,inv:vInv,resumo:vResumo,ajustes:vAj}[tab]();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
- $('#fab').style.display=(tab=='gastos'||tab=='agenda')?'flex':'none';
+ const fabOn=tab=='gastos'||tab=='agenda';$('#fab').style.display=fabOn?'flex':'none';paintAg(fabOn);
 }
 const CORES=[['Lilás','#7a45d1'],['Rosa','#d1458f'],['Azul','#3b6fd4'],['Verde','#2a9d6b'],['Coral','#e0634a'],['Grafite','#5b5f6b']];
 function toHS(x){const r=parseInt(x.slice(1,3),16)/255,g=parseInt(x.slice(3,5),16)/255,b=parseInt(x.slice(5,7),16)/255,M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;let h=0;if(d){h=M==r?((g-b)/d)%6:M==g?(b-r)/d+2:(r-g)/d+4;h=Math.round(h*60);if(h<0)h+=360}return[h,d?Math.round(d/(1-Math.abs(2*l-1))*100):0]}
@@ -351,6 +354,10 @@ function vFiltro(){const n=fCount(),o=(l,s,all)=>`<option value=""${s?'':' selec
  const head=`<button class="imp" onclick="fOpen=!fOpen;render()" style="margin-bottom:10px"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filtros${n?' ('+n+')':''}</button>`;
  if(!fOpen)return head;
  return head+`<div class="card" style="margin-bottom:12px;display:flex;flex-direction:column;gap:10px"><select onchange="setF('tipo',this.value)">${o([['pontual','À vista (pontual)'],['parcelado','Parceladas'],['fixo','Fixos, todo mês'],['entrada','Entradas']],F.tipo,'Todos os tipos')}</select><select onchange="setF('cat',this.value)">${o(S.cats.map(c=>[c,c]),F.cat,'Todas as categorias')}</select><select onchange="setF('conta',this.value)">${o(S.contas.map(c=>[c,c]),F.conta,'Todas as formas de pagamento')}</select>${n?`<button class="ghost" onclick="F={tipo:'',cat:'',conta:''};render()">Limpar filtros</button>`:''}</div>`}
+
+function agToggle(){go(tab=='agenda'?'gastos':'agenda')}
+function paintAg(fabOn){const b=$('#agb');if(!b)return;b.classList.toggle('on',tab=='agenda');b.classList.toggle('low',!fabOn);
+ const d=new Date(today+'T12:00:00');d.setDate(d.getDate()+1);const am=d.toISOString().slice(0,10),n=(S.ag||[]).filter(a=>!a.ok&&a.data<=am).length,e=$('#agn');e.hidden=!n;e.textContent=n}
 let busy=false;
 const getAuto=()=>{try{return JSON.parse(localStorage.getItem('fin_auto'))||{}}catch(e){return{}}};
 function saveAuto(){const u=$('#au').value.trim(),k=$('#ak').value.trim();try{localStorage.setItem('fin_auto',JSON.stringify({url:u,key:k}))}catch(e){}msg=u?'Automação salva.':'Automação desligada.';autoOpen=false;render();if(u)syncAuto(true)}
