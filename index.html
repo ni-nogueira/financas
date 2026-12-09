@@ -144,7 +144,7 @@ function vResumoM(){
 }
 function vAj(){
  const chips=(k)=>`<div class="chips"${exp[k]?'':' hidden'}>${S[k].map((x,i)=>`<span class="chip">${esc(x)}<button onclick="delItem('${k}',${i})">×</button></span>`).join('')}</div><div class="f"><input id="n_${k}" placeholder="Adicionar novo"><button onclick="addItem('${k}')">+</button></div>`;
- return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 09/12 · 24</p>`;
+ return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 09/12 · 25</p>`;
 }
 function render(){
  paintHd();
@@ -312,13 +312,19 @@ function vAgenda(){return vAg()||'<p class="empty">Nada agendado ainda. Toque em
 function vAg(){S.ag=S.ag||[];const pen=S.ag.filter(a=>!a.ok).sort((a,b)=>a.data.localeCompare(b.data)),dn=S.ag.filter(a=>a.ok).sort((a,b)=>a.data.localeCompare(b.data));if(!S.ag.length)return'';
  const pg=pen.filter(a=>a.tipo=='gasto').reduce((x,a)=>x+(a.valor||0),0),rc=pen.filter(a=>a.tipo=='entrada').reduce((x,a)=>x+(a.valor||0),0);
  const row=a=>{const e=a.tipo=='entrada',late=!a.ok&&a.data<today,d=a.data.split('-').reverse().slice(0,2).join('/');
-  return `<div class="row tap ag${a.ok?' done':''}" onclick="openAgenda(${a.id})" style="align-items:center"><button class="ckb${a.ok?' on':''}" onclick="event.stopPropagation();agCheck(${a.id})" aria-label="Marcar como concluído">${a.ok?CHK:''}</button><div class="rl" style="flex:1"><b>${esc(a.desc)}</b><small>${e?'A receber':'A pagar'} · ${esc(a.cat)} · ${esc(a.conta)}</small><small class="${late?'late':''}">${late?'Atrasado · ':''}${e?'Até':'Vence'} ${d}</small></div><div class="rr ${a.tipo}">${a.valor?(e?'+':'−')+brl(a.valor):''}</div></div>`};
+  return `<div class="row tap ag${a.ok?' done':''}" onclick="openAgenda(${a.id})" style="align-items:center"><button class="ckb${a.ok?' on':''}" onclick="event.stopPropagation();agCheck(${a.id})" aria-label="Marcar como concluído">${a.ok?CHK:''}</button><div class="rl" style="flex:1"><b>${esc(a.desc)}</b><small>${e?'A receber':'A pagar'} · ${esc(a.cat)} · ${esc(a.conta)}</small><small class="${late?'late':''}">${late?'Atrasado · ':''}${e?'Até':'Vence'} ${d}${a.rep?' · ↻ '+({s:'Semanal',m:'Mensal',a:'Anual'})[a.rep]:''}</small></div><div class="rr ${a.tipo}">${a.valor?(e?'+':'−')+brl(a.valor):''}</div></div>`};
  return `<h2>Agenda${pen.length?' ('+pen.length+')':''}</h2>`+(pen.length?`<div class="sub">A pagar: <b>${brl(pg)}</b> · A receber: <b>${brl(rc)}</b></div>`:'<p class="empty">Nada pendente.</p>')+pen.concat(dn).map(row).join('')}
+function agNext(a){const p=a.data.split('-').map(Number),dim=(y,m)=>new Date(y,m,0).getDate(),rd=a.rd||p[2];
+ const add=ds=>{let[y,m,d]=ds.split('-').map(Number);if(a.rep=='s'){const t=new Date(y,m-1,d+7);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+  if(a.rep=='m'){m++;if(m>12){m=1;y++}}else y++;return y+'-'+String(m).padStart(2,'0')+'-'+String(Math.min(rd,dim(y,m))).padStart(2,'0')};
+ let n=add(a.data),g=0;while(n<today&&g++<400)n=add(n);return n}
+function agSpawn(a){if(!a.rep||a.nextId)return;const n={id:Date.now()+1,tipo:a.tipo,desc:a.desc,valor:a.valor,cat:a.cat,conta:a.conta,data:agNext(a),rep:a.rep,rd:a.rd,ok:false,txId:null};S.ag.push(n);a.nextId=n.id}
 async function agCheck(id){const a=(S.ag||[]).find(x=>x.id==id);if(!a)return;
- if(!a.ok&&!a.valor){a.ok=true;a.txId=null}
+ if(!a.ok&&!a.valor){a.ok=true;a.txId=null;agSpawn(a)}
  else if(!a.ok){const sim=await ask('Deseja lançar esse item no Saldo Atual?\n\n'+a.desc+' · '+(a.tipo=='entrada'?'+':'−')+brl(a.valor));a.ok=true;a.txId=null;
-  if(sim){const t={id:Date.now(),tipo:a.tipo,desc:a.desc,valor:a.valor,cat:a.cat,conta:a.conta,data:today,parc:1,fixo:false,fim:''};S.tx.push(t);a.txId=t.id}}
- else{if(a.txId){if(!(await ask('Desmarcar? O lançamento sai do Saldo Atual e o item volta para pendente.')))return;S.tx=S.tx.filter(t=>t.id!=a.txId)}a.ok=false;a.txId=null}
+  if(sim){const t={id:Date.now(),tipo:a.tipo,desc:a.desc,valor:a.valor,cat:a.cat,conta:a.conta,data:today,parc:1,fixo:false,fim:''};S.tx.push(t);a.txId=t.id}agSpawn(a)}
+ else{if(a.txId){if(!(await ask('Desmarcar? O lançamento sai do Saldo Atual e o item volta para pendente.')))return;S.tx=S.tx.filter(t=>t.id!=a.txId)}a.ok=false;a.txId=null;
+  if(a.nextId){const n=S.ag.find(x=>x.id==a.nextId);if(n&&!n.ok)S.ag=S.ag.filter(x=>x.id!=n.id);a.nextId=null}}
  save();render()}
 function agT_(t){agT=t;$('#ag_p').classList.toggle('on',t=='gasto');$('#ag_r').classList.toggle('on',t=='entrada');$('#agdt-l').textContent=t=='entrada'?'Data prevista para receber':'Data de vencimento'}
 function openAgenda(id){const a=id?(S.ag||[]).find(x=>x.id==id):null;agId=a?a.id:null;agT=a?a.tipo:'gasto';
@@ -327,11 +333,12 @@ function openAgenda(id){const a=id?(S.ag||[]).find(x=>x.id==id):null;agId=a?a.id
  <input id="ag_d" placeholder="Descrição" value="${a?esc(a.desc):''}"><input id="ag_v" type="number" inputmode="decimal" step="0.01" placeholder="Valor (R$) · opcional" value="${a&&a.valor?a.valor:''}">
  <select id="ag_c">${o(S.cats,a&&a.cat)}</select><select id="ag_o">${o(S.contas,a&&a.conta)}</select>
  <input id="ag_dt" type="date" value="${a?a.data:today}"><small id="agdt-l"></small>
+ <select id="ag_rep"><option value=""${a&&a.rep?'':' selected'}>Não repete</option><option value="s"${a&&a.rep=='s'?' selected':''}>Repete toda semana</option><option value="m"${a&&a.rep=='m'?' selected':''}>Repete todo mês</option><option value="a"${a&&a.rep=='a'?' selected':''}>Repete todo ano</option></select>
  <p class="sub" style="margin:0">O valor só entra no saldo se você confirmar ao marcar o item como concluído. Sem valor, é só um lembrete.</p>
  <div class="btns">${a?'<button class="ghost" onclick="agDel()">Excluir</button>':'<button class="ghost" onclick="closeSheet()">Cancelar</button>'}<button onclick="agSave()">Salvar</button></div></div>`;
  agT_(agT);$('#sheet').classList.add('open')}
 function agSave(){const d=$('#ag_d').value.trim(),v0=parseFloat($('#ag_v').value),v=v0>0?v0:0,dt=$('#ag_dt').value;if(!d||!dt)return;S.ag=S.ag||[];
- const base={tipo:agT,desc:d,valor:v,data:dt,cat:$('#ag_c').value,conta:$('#ag_o').value};
+ const rep=$('#ag_rep').value,base={tipo:agT,desc:d,valor:v,data:dt,cat:$('#ag_c').value,conta:$('#ag_o').value,rep,rd:+dt.slice(8,10)};
  const a=agId?S.ag.find(x=>x.id==agId):null;
  if(a){Object.assign(a,base);if(a.ok){const t=S.tx.find(x=>x.id==a.txId);if(t)Object.assign(t,{tipo:base.tipo,desc:d,valor:v,cat:base.cat,conta:base.conta})}}
  else S.ag.push({id:Date.now(),ok:false,txId:null,...base});
