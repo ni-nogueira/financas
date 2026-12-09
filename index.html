@@ -121,8 +121,9 @@ function vGastos(){
 function vInv(){
  const l=[...S.inv].sort((a,b)=>b.mes.localeCompare(a.mes));
  return `<div class="tot"><small>Total acumulado</small><b>${brl(totInv())}</b></div>
- <div class="f"><input id="im" type="month" value="${mstr(NM)}"><input id="iv" type="number" inputmode="decimal" step="0.01" placeholder="Valor"><button onclick="addInv()">Guardar</button></div><label class="ck"><input type="checkbox" id="ih"> Já estava guardado antes (não desconta do saldo)</label>`+
- (l.length?l.map(i=>`<div class="row"><div class="rl"><b>${ML(mi(i.mes))}</b><button class="tag" onclick="togH(${i.id})">${i.hist?'Histórico · não mexe no saldo':'Descontado do saldo'}</button></div><div class="rr entrada">+${brl(i.valor)}<button class="x" onclick="delInv(${i.id})">×</button></div></div>`).join(''):'<p class="empty">Nenhum aporte ainda. Lance quanto você juntou neste mês.</p>');
+ <div class="seg" style="margin-bottom:10px"><button id="it_d" class="${invT=='d'?'on':''}" onclick="setInvT('d')">Depósito</button><button id="it_r" class="${invT=='r'?'on':''}" onclick="setInvT('r')">Resgate</button></div>
+ <div class="f"><input id="im" type="month" value="${mstr(NM)}"><input id="iv" type="number" inputmode="decimal" step="0.01" placeholder="Valor"><button id="ib" onclick="addInv()">${invT=='r'?'Resgatar':'Guardar'}</button></div><label class="ck"><input type="checkbox" id="ih"> <span id="il">${invLbl()}</span></label>`+
+ (l.length?l.map(i=>{const r=i.valor<0;return `<div class="row"><div class="rl"><b>${ML(mi(i.mes))}${r?' · Resgate':''}</b><button class="tag" onclick="togH(${i.id})">${i.hist?'Histórico · não mexe no saldo':r?'Somado ao saldo':'Descontado do saldo'}</button></div><div class="rr ${r?'gasto':'entrada'}">${r?'−':'+'}${brl(Math.abs(i.valor))}<button class="x" onclick="delInv(${i.id})">×</button></div></div>`}).join(''):'<p class="empty">Nenhum aporte ainda. Lance quanto você juntou neste mês.</p>');
 }
 const mstr=i=>Math.floor(i/12)+'-'+String(i%12+1).padStart(2,'0');
 
@@ -143,7 +144,7 @@ function vResumoM(){
 }
 function vAj(){
  const chips=(k)=>`<div class="chips"${exp[k]?'':' hidden'}>${S[k].map((x,i)=>`<span class="chip">${esc(x)}<button onclick="delItem('${k}',${i})">×</button></span>`).join('')}</div><div class="f"><input id="n_${k}" placeholder="Adicionar novo"><button onclick="addItem('${k}')">+</button></div>`;
- return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 09/12 · 22</p>`;
+ return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 09/12 · 23</p>`;
 }
 function render(){
  paintHd();
@@ -177,7 +178,12 @@ function setIni(){const v=parseFloat($('#si').value);S.ini=isNaN(v)?0:v;save();m
 function delTx(id){snap('Lançamento apagado','tx');S.tx=S.tx.filter(t=>t.id!=id);save();render()}
 function delInv(id){snap('Aporte apagado','inv');S.inv=S.inv.filter(t=>t.id!=id);save();render()}
 function togH(id){const i=S.inv.find(x=>x.id==id);if(i){i.hist=!i.hist;save();render()}}
-function addInv(){const m=$('#im').value,v=parseFloat($('#iv').value);if(!m||!(v>0))return;S.inv.push({id:Date.now(),mes:m,valor:v,hist:$('#ih').checked});save();render()}
+let invT='d';
+const invLbl=()=>invT=='r'?'Já aconteceu antes (não soma ao saldo)':'Já estava guardado antes (não desconta do saldo)';
+function setInvT(t){invT=t;$('#it_d').classList.toggle('on',t=='d');$('#it_r').classList.toggle('on',t=='r');$('#ib').textContent=t=='r'?'Resgatar':'Guardar';$('#il').textContent=invLbl()}
+async function addInv(){const m=$('#im').value,v=parseFloat($('#iv').value);if(!m||!(v>0))return;
+ if(invT=='r'&&v>totInv()+.005&&!(await ask('Esse resgate ('+brl(v)+') é maior do que o total guardado ('+brl(totInv())+'). Lançar mesmo assim?')))return;
+ S.inv.push({id:Date.now(),mes:m,valor:invT=='r'?-v:v,hist:$('#ih').checked});save();render()}
 let exp={};
 const secH=(k,t)=>`<h2 onclick="exp['${k}']=!exp['${k}'];render()" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">${t} <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--mut)">${S[k].length}<svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px;transition:transform .2s;transform:rotate(${exp[k]?90:0}deg)"><path d="m9 6 6 6-6 6"/></svg></span></h2>`;
 function addItem(k){const v=$('#n_'+k).value.trim();if(!v)return;S[k].push(v);exp[k]=true;save();render()}
