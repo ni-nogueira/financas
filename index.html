@@ -102,7 +102,7 @@ const mi=s=>{const p=s.split('-');return +p[0]*12+ +p[1]-1};
 const ML=i=>MES[i%12]+' '+Math.floor(i/12);
 const now=new Date(),NM=now.getFullYear()*12+now.getMonth(),today=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 let tab='gastos',cur=NM,T='gasto',msg='';
-const st=t=>mi(t.data.slice(0,7));
+const st=t=>mi(t.data.slice(0,7))+(t.mv||0);
 function charge(t,m){if(t.from&&m<t.from)return 0;const s=st(t);if(t.fixo){const f=t.fim?mi(t.fim):1e9;return m>=s&&m<=f?t.valor:0}const n=t.parc||1;return m>=s&&m<s+n?t.valor/n:0}
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const totInv=()=>sum(S.inv.map(i=>i.valor));
@@ -115,8 +115,9 @@ function vGastos(){
  const all=items(cur),it=all.filter(fOk),tot=sum(it.filter(t=>t.tipo=='gasto').map(t=>charge(t,cur))),fa=fCount();
  return lembretes()+impBtn()+bkBanner()+vPend()+nav()+vFiltro()+`<div class="sub">${fa?'Gastos filtrados':'Gastos do mês'}: <b>${brl(tot)}</b>${fa?` · ${it.length} de ${all.length}`:''}</div>`+(it.length?it.map(t=>{
   const n=t.parc||1,k=cur-st(t)+1,e=t.tipo=='entrada';
+  const mvt=t.mv?`<span class="par" style="margin-left:4px">Cobrado em ${ML(st(t))}</span>`:'';
   const par=t.fixo?`<span class="par">Fixo · ${t.fim?'até '+ML(mi(t.fim)):'sem data final'}</span>`:n>1?`<span class="par">Parcela ${k}/${n} · ${n-k?'faltam '+(n-k):'última parcela'}</span>`:'';
-  return `<div class="row tap" onclick="openSheet(${t.id})"><div class="rl"><b>${esc(t.desc)}</b><small>${e?'Entrada':esc(t.cat)+' · '+esc(t.conta)}</small>${par}</div><div class="rr ${t.tipo}">${e?'+':'−'}${brl(charge(t,cur))}<button class="x" onclick="event.stopPropagation();delTx(${t.id})">×</button>${n>1?`<small class="tt">Total ${brl(t.valor)}</small>`:''}</div></div>`}).join(''):`<p class="empty">${fa?'Nenhum lançamento com esses filtros.':'Nada lançado neste mês. Toque em + para começar.'}</p>`);
+  return `<div class="row tap" data-tx="${t.id}" onclick="openSheet(${t.id})"><div class="rl"><b>${esc(t.desc)}</b><small>${e?'Entrada':esc(t.cat)+' · '+esc(t.conta)}</small>${par}${mvt}</div><div class="rr ${t.tipo}">${e?'+':'−'}${brl(charge(t,cur))}<button class="x" onclick="event.stopPropagation();delTx(${t.id})">×</button>${n>1?`<small class="tt">Total ${brl(t.valor)}</small>`:''}</div></div>`}).join(''):`<p class="empty">${fa?'Nenhum lançamento com esses filtros.':'Nada lançado neste mês. Toque em + para começar.'}</p>`);
 }
 function vInv(){
  const l=[...S.inv].sort((a,b)=>b.mes.localeCompare(a.mes));
@@ -144,7 +145,7 @@ function vResumoM(){
 }
 function vAj(){
  const chips=(k)=>`<div class="chips"${exp[k]?'':' hidden'}>${S[k].map((x,i)=>`<span class="chip">${esc(x)}<button onclick="delItem('${k}',${i})">×</button></span>`).join('')}</div><div class="f"><input id="n_${k}" placeholder="Adicionar novo"><button onclick="addItem('${k}')">+</button></div>`;
- return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 09/12 · 25</p>`;
+ return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 09/12 · 26</p>`;
 }
 function render(){
  paintHd();
@@ -231,7 +232,7 @@ function addTx(){
  if(!d||!(v>0)||!dt)return;
  const obj={id:editId||Date.now(),tipo:T,desc:d,valor:v,cat:$('#fc').value,conta:$('#fo').value,data:dt,parc:M=='p'?Math.max(2,parseInt($('#fp').value)||2):1,fixo:M=='f',fim:M=='f'&&!$('#fi').checked?$('#ff').value:''};
  const k=editId?S.tx.findIndex(x=>x.id==editId):-1;
- if(k>=0){const o=S.tx[k];if(o.from&&o.data===obj.data&&(o.parc||1)===obj.parc&&!obj.fixo)obj.from=o.from}
+ if(k>=0){const o=S.tx[k];if(o.mv)obj.mv=o.mv;if(o.from&&o.data===obj.data&&(o.parc||1)===obj.parc&&!obj.fixo)obj.from=o.from}
  if(k>=0)S.tx[k]=obj;else{S.tx.push(obj);cur=mi(dt.slice(0,7))}
  save();closeSheet();tab='gastos';render();
 }
@@ -354,6 +355,13 @@ function snap(label,key){undoS={key,d:JSON.stringify(S[key]||[])};showUndo(label
 function showUndo(label){hideUndo();const e=document.createElement('div');e.id='undo';e.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nb,max(10px,calc(env(safe-area-inset-bottom,0px) - 12px))) + 84px);z-index:70;background:var(--hd2,var(--pri));color:#fff;border-radius:999px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3)';
  e.innerHTML=`<span>${esc(label)}</span><button style="border:0;background:rgba(255,255,255,.22);color:#fff;font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;margin:0;width:auto" onclick="doUndo()">Desfazer</button>`;document.body.appendChild(e);undoT=setTimeout(()=>{hideUndo();undoS=null},10000)}
 function hideUndo(){clearTimeout(undoT);const e=document.getElementById('undo');if(e)e.remove()}
+function moveTx(id,d){const t=S.tx.find(x=>x.id==id);if(!t)return;if(d<0&&!(t.mv>0)){render();return}
+ snap(d>0?'Movido para '+ML(st(t)+1):'Voltou para '+ML(st(t)-1),'tx');t.mv=(t.mv||0)+d;if(!t.mv)delete t.mv;save();render()}
+(function(){let x0,y0,el=null,dx=0,sw=false;
+ document.addEventListener('touchstart',e=>{el=e.target.closest&&e.target.closest('.row[data-tx]');if(!el||e.target.closest('button'))return void(el=null);const p=e.touches[0];x0=p.clientX;y0=p.clientY;dx=0;sw=false},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!el)return;const p=e.touches[0];dx=p.clientX-x0;const dy=p.clientY-y0;if(!sw&&Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>10){el=null;return}if(Math.abs(dx)>12)sw=true;if(sw){const id=+el.dataset.tx,t=S.tx.find(z=>z.id==id),ok=dx<0||(t&&t.mv>0);el.style.transition='none';el.style.transform='translateX('+(ok?Math.max(-110,Math.min(110,dx)):dx/6)+'px)'}},{passive:true});
+ document.addEventListener('touchend',()=>{if(!el)return;const e2=el;el=null;e2.style.transition='transform .2s';e2.style.transform='';if(sw&&Math.abs(dx)>80)moveTx(+e2.dataset.tx,dx<0?1:-1)});
+})();
 function doUndo(){if(!undoS)return;S[undoS.key]=JSON.parse(undoS.d);undoS=null;hideUndo();save();render()}
 
 let F={tipo:'',cat:'',conta:''},fOpen=false;
