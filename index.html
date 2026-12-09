@@ -26,7 +26,7 @@ header small{opacity:1;font-size:14px;font-weight:600;color:#fff;text-shadow:0 1
 main{padding:calc(env(safe-area-inset-top,0px) + 100px) 14px calc(env(safe-area-inset-bottom,0px) + 120px);max-width:560px;margin:auto}
 nav{position:fixed;left:14px;right:14px;max-width:520px;margin:0 auto;bottom:var(--nb,max(10px,calc(env(safe-area-inset-bottom,0px) - 12px)));z-index:10;background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 8px 24px rgba(0,0,0,.3);border-radius:999px;display:flex;padding:6px}
 nav button{flex:1;background:none;border:0;color:var(--mut);font-size:20px;padding:8px 4px;border-radius:999px;display:flex;flex-direction:column;align-items:center}
-nav button span{font-size:11px;margin-top:2px}
+nav button span{font-size:10.5px;margin-top:2px;white-space:nowrap}
 .i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .imp .i{width:20px;height:20px}
 nav button.on{color:#fff;background:var(--hd2,var(--pri))}
@@ -79,7 +79,7 @@ textarea{height:90px;font-size:12px}
 <main id="main"></main>
 <button id="fab" onclick="tab=='agenda'?openAgenda():openSheet()" aria-label="Novo lançamento"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav>
-<button data-t="gastos" onclick="go('gastos')"><svg class="i" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg><span>Gastos</span></button>
+<button data-t="gastos" onclick="go('gastos')"><svg class="i" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg><span>Lançamentos</span></button>
 <button data-t="agenda" onclick="go('agenda')"><svg class="i" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg><span>Agenda</span></button>
 <button data-t="inv" onclick="go('inv')"><svg class="i" viewBox="0 0 24 24"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg><span>Investir</span></button>
 <button data-t="resumo" onclick="go('resumo')"><svg class="i" viewBox="0 0 24 24"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg><span>Resumo</span></button>
@@ -109,7 +109,7 @@ function mv(d){cur+=d;render()}
 function go(t){tab=t;msg='';render();scrollTo(0,0)}
 function vGastos(){
  const it=items(cur),tot=sum(it.filter(t=>t.tipo=='gasto').map(t=>charge(t,cur)));
- return impBtn()+bkBanner()+vPend()+nav()+`<div class="sub">Gastos do mês: <b>${brl(tot)}</b></div>`+(it.length?it.map(t=>{
+ return lembretes()+impBtn()+bkBanner()+vPend()+nav()+`<div class="sub">Gastos do mês: <b>${brl(tot)}</b></div>`+(it.length?it.map(t=>{
   const n=t.parc||1,k=cur-st(t)+1,e=t.tipo=='entrada';
   const par=t.fixo?`<span class="par">Fixo · ${t.fim?'até '+ML(mi(t.fim)):'sem data final'}</span>`:n>1?`<span class="par">Parcela ${k}/${n} · ${n-k?'faltam '+(n-k):'última parcela'}</span>`:'';
   return `<div class="row tap" onclick="openSheet(${t.id})"><div class="rl"><b>${esc(t.desc)}</b><small>${e?'Entrada':esc(t.cat)+' · '+esc(t.conta)}</small>${par}</div><div class="rr ${t.tipo}">${e?'+':'−'}${brl(charge(t,cur))}<button class="x" onclick="event.stopPropagation();delTx(${t.id})">×</button>${n>1?`<small class="tt">Total ${brl(t.valor)}</small>`:''}</div></div>`}).join(''):'<p class="empty">Nada lançado neste mês. Toque em + para começar.</p>');
@@ -128,7 +128,7 @@ function vResumo(){
 }
 function vAj(){
  const chips=(k)=>`<div class="chips"${exp[k]?'':' hidden'}>${S[k].map((x,i)=>`<span class="chip">${esc(x)}<button onclick="delItem('${k}',${i})">×</button></span>`).join('')}</div><div class="f"><input id="n_${k}" placeholder="Adicionar novo"><button onclick="addItem('${k}')">+</button></div>`;
- return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 08/12 · 10</p>`;
+ return `<h2>Saldo inicial</h2><p class="sub">Quanto você tinha na conta quando começou a usar o app.</p><div class="f"><input id="si" type="number" inputmode="decimal" step="0.01" value="${S.ini||''}" placeholder="0,00"><button onclick="setIni()">Salvar</button></div><h2>Cor do app</h2>${cores()}${secH('contas','Formas de pagamento')}${chips('contas')}${secH('cats','Categorias')}${chips('cats')}${autoBox()}<h2>Backup</h2><div class="card"><b>Cópia de segurança</b><small>Último backup: ${bkTxt()}</small><div class="btns" style="margin-top:12px"><button onclick="exportBk()">Salvar backup</button><button class="ghost" onclick="$('#rf').click()">Restaurar</button></div><input id="rf" type="file" accept=".json,application/json,.txt" hidden onchange="importBk(event)"></div><p class="sub" style="margin-top:8px">Ao salvar, escolha <b>Salvar em Arquivos</b> e depois <b>iCloud Drive</b>. Para restaurar, escolha o arquivo salvo.</p><p class="sub">${msg}</p><p class="sub" style="opacity:.6">Versão 08/12 · 11</p>`;
 }
 function render(){
  paintHd();
@@ -275,6 +275,12 @@ function autoBox(){const a=getAuto(),on=!!a.url;
 /* ===== Agenda (a pagar / a receber) ===== */
 let agDone=false,agId=null,agT='gasto';
 const CHK='<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
+
+function lembretes(){const L=(S.ag||[]).filter(a=>!a.ok);if(!L.length)return'';
+ const d=new Date(today+'T12:00:00');d.setDate(d.getDate()+1);const am=d.toISOString().slice(0,10);
+ const it=L.filter(a=>a.data<=am).sort((a,b)=>a.data.localeCompare(b.data));if(!it.length)return'';
+ const lb=a=>a.data<today?'<span class="late">Atrasado</span>':a.data==today?'<b>Hoje</b>':'Amanhã';
+ return `<div class="card rem" onclick="go('agenda')" style="cursor:pointer;margin-bottom:12px"><b style="display:flex;align-items:center;gap:8px"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Lembretes</b>`+it.map(a=>`<div style="display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:14px"><span>${lb(a)} · ${a.tipo=='entrada'?'receber':'pagar'} ${esc(a.desc)}</span><span class="${a.tipo}" style="white-space:nowrap">${a.tipo=='entrada'?'+':'−'}${brl(a.valor)}</span></div>`).join('')+`</div>`}
 function vAgenda(){return vAg()||'<p class="empty">Nada agendado ainda. Toque em + para agendar algo a pagar ou a receber.</p>'}
 function vAg(){S.ag=S.ag||[];const pen=S.ag.filter(a=>!a.ok).sort((a,b)=>a.data.localeCompare(b.data)),dn=S.ag.filter(a=>a.ok).sort((a,b)=>b.data.localeCompare(a.data));if(!S.ag.length)return'';
  const pg=pen.filter(a=>a.tipo=='gasto').reduce((x,a)=>x+a.valor,0),rc=pen.filter(a=>a.tipo=='entrada').reduce((x,a)=>x+a.valor,0);
